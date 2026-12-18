@@ -28,9 +28,9 @@ import kotlin.random.Random
  * ring is ground. North, East, South and West are painted at their true compass azimuths so the
  * whole sky turns around you as you turn.
  *
- * A little person stands where the observer stands, with compass petals (N/E/S/W), a golden
- * arrow that always points at the Moon, a green arrow to the Qibla (the Kaaba in Makkah) and
- * the Sun. The Moon is drawn at its real azimuth and altitude, with the lit limb facing the Sun.
+ * You are at the centre: a "you are here" dot with a small compass cross, a cream arrow that
+ * always points at the Moon, and a green arrow to the Qibla (the Kaaba in Makkah). The Moon is
+ * drawn at its real azimuth and altitude, with the lit limb facing the Sun.
  *
  * With no compass sensor the dial can be dragged sideways to look around.
  */
@@ -43,6 +43,9 @@ class CompassView @JvmOverloads constructor(
 
     var hasHeading: Boolean = true
     var onManualTurn: ((Double) -> Unit)? = null
+
+    /** Text translator (set by the activity) so the dial labels follow the chosen language. */
+    var tr: (String) -> String = { it }
 
     private var snap: SkySnapshot? = null
     private var qibla: Qibla? = null
@@ -76,6 +79,7 @@ class CompassView @JvmOverloads constructor(
     private val path = Path()
     private val oval = RectF()
     private val oval2 = RectF()
+    private val moonLabelRect = RectF()
 
     private val stars: List<Triple<Float, Float, Float>> = run {
         val rnd = Random(7)
@@ -193,7 +197,7 @@ class CompassView @JvmOverloads constructor(
         textPaint.textSize = sp(8f)
         textPaint.color = Color.parseColor("#7E90BC")
         textPaint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-        canvas.drawText("horizon", cx, cy + Rh - dp(4f), textPaint)
+        canvas.drawText(tr("horizon"), cx, cy + Rh - dp(4f), textPaint)
 
         // faint cross-hairs on the horizon ring at the true cardinal points
         for (az in intArrayOf(0, 90, 180, 270)) {
@@ -270,7 +274,7 @@ class CompassView @JvmOverloads constructor(
             textPaint.textSize = sp(9.5f)
             textPaint.color = Color.argb(170, 255, 200, 130)
             textPaint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            canvas.drawText("SUN", mx, my + dp(17f), textPaint)
+            canvas.drawText(tr("SUN"), mx, my + dp(17f), textPaint)
         }
 
         // ---- Moon ----
@@ -309,26 +313,33 @@ class CompassView @JvmOverloads constructor(
             val vx = cx - mx; val vy = cy - my
             val vl = kotlin.math.hypot(vx, vy).coerceAtLeast(1f)
             val ux = vx / vl; val uy = vy / vl
-            val label = if (below) "MOON (below)" else "MOON"
+            val label = tr(if (below) "MOON (below)" else "MOON")
             textPaint.textSize = sp(10.5f)
             textPaint.color = if (below) Color.parseColor("#B9C3DD") else cMoon
             textPaint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             val gap = rMoon + dp(9f)
+            var lbx = 0f; var lby = 0f
             if (abs(ux) > 0.35f) {
                 textPaint.textAlign = if (ux < 0) Paint.Align.RIGHT else Paint.Align.LEFT
                 val lx = mx + ux * gap
                 val ly = my + uy * gap * 0.4f
                 canvas.drawText(label, lx, ly + textPaint.textSize * 0.36f, textPaint)
+                val w = textPaint.measureText(label)
+                lbx = if (ux < 0) lx - w else lx
+                lby = ly + textPaint.textSize * 0.36f
                 textPaint.textAlign = Paint.Align.CENTER
             } else {
                 val lx = mx
                 val ly = if (uy < 0) my - gap - dp(2f) else my + gap + textPaint.textSize + dp(2f)
                 canvas.drawText(label, lx, ly, textPaint)
+                lbx = lx - textPaint.measureText(label) / 2f
+                lby = ly
             }
+            moonLabelRect.set(lbx, lby - textPaint.textSize, lbx + textPaint.measureText(label), lby + dp(4f))
         }
 
         // ---- the observer, compass petals and pointers ----
-        drawObserver(canvas, cx, cy, Rh, s)
+        drawCentre(canvas, cx, cy, Rh, s)
 
         // ---- "where the phone points" marker at the rim ----
         fillPaint.color = cAccent
@@ -344,35 +355,35 @@ class CompassView @JvmOverloads constructor(
         textPaint.color = Color.parseColor("#A8B4D0")
         textPaint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         canvas.drawText(
-            "centre = overhead   ·   ring = horizon" + (if (!hasHeading) "   ·   drag to turn" else ""),
+            tr("centre = overhead   ·   ring = horizon" + (if (!hasHeading) "   ·   drag to turn" else "")),
             cx, cy + R + dp(22f), textPaint
         )
     }
 
     // ------------------------------------------------------------------ observer + pointers
 
-    private fun drawObserver(canvas: Canvas, cx: Float, cy: Float, Rh: Float, s: SkySnapshot?) {
+    private fun drawCentre(canvas: Canvas, cx: Float, cy: Float, Rh: Float, s: SkySnapshot?) {
         val bx = cx
-        val by = cy + Rh * bodyFraction
+        val by = cy
 
-        // soft dark halo behind the figure so the stars and rings do not clutter it
+        // soft dark halo behind the centre so stars and rings do not clutter it
         fillPaint.shader = RadialGradient(
-            bx, by - Rh * 0.02f, Rh * 0.26f,
+            bx, by, Rh * 0.24f,
             intArrayOf(Color.argb(200, 7, 11, 24), Color.argb(150, 7, 11, 24), Color.TRANSPARENT),
             floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(bx, by - Rh * 0.02f, Rh * 0.26f, fillPaint)
+        canvas.drawCircle(bx, by, Rh * 0.24f, fillPaint)
         fillPaint.shader = null
 
-        // slim compass petals under the feet: N is highlighted, the others subtle
-        val petalLen = Rh * 0.155f
-        val petalHalfW = Rh * 0.030f
+        // slim compass petals at the centre: N is highlighted, the others subtle
+        val petalLen = Rh * 0.16f
+        val petalHalfW = Rh * 0.032f
         val dirs = doubleArrayOf(0.0, 90.0, 180.0, 270.0)
-        for (i in 0 until 4) {
-            val th = Math.toRadians(dirs[i] - headingDeg)
+        for (k in 0 until 4) {
+            val th = Math.toRadians(dirs[k] - headingDeg)
             val dx = sin(th); val dy = -cos(th)
             val px = -dy; val py = dx
-            val r0 = Rh * 0.105f
+            val r0 = Rh * 0.035f
             val tipX = (bx + dx * petalLen).toFloat()
             val tipY = (by + dy * petalLen).toFloat()
             val aX = (bx + dx * r0 + px * petalHalfW).toFloat()
@@ -381,112 +392,80 @@ class CompassView @JvmOverloads constructor(
             val bY = (by + dy * r0 - py * petalHalfW).toFloat()
             val pp = Path()
             pp.moveTo(aX, aY); pp.lineTo(tipX, tipY); pp.lineTo(bX, bY); pp.close()
-            fillPaint.color = if (i == 0) Color.parseColor("#7FB2FF") else Color.parseColor("#2A3C6C")
-            fillPaint.alpha = if (i == 0) 255 else 190
+            fillPaint.color = if (k == 0) Color.parseColor("#7FB2FF") else Color.parseColor("#2A3C6C")
+            fillPaint.alpha = if (k == 0) 255 else 190
             canvas.drawPath(pp, fillPaint)
             fillPaint.alpha = 255
         }
 
-        // pointers (Moon, Qibla): drawn before the figure so they emerge from behind it
-        if (s != null) {
-            arrowTo(canvas, bx, by, Math.toRadians(s.moonAz - headingDeg), Rh * 0.62f, cMoon, dp(2.0f), dp(6.5f), s.moonAlt < 0, Rh * 0.10f)
-        }
+        // you are here: a small marker ring at the zenith
+        fillPaint.color = Color.parseColor("#EEF2FF")
+        canvas.drawCircle(bx, by, dp(3.2f), fillPaint)
+        strokePaint.color = Color.parseColor("#0B1330")
+        strokePaint.strokeWidth = dp(1.2f)
+        canvas.drawCircle(bx, by, dp(3.2f), strokePaint)
+
+        // QIBLA label: try several candidate positions beside the Qibla arrow and keep the first
+        // one that does not intersect the Moon's label (which was placed above).
         val q = qibla
         if (showQibla && q != null) {
-            arrowTo(canvas, bx, by, Math.toRadians(q.bearingDeg - headingDeg), Rh * 0.44f, cQibla, dp(2.4f), dp(7f), false, Rh * 0.10f)
-        }
-
-        // ---- the little person (drawn larger, about 1/3 of the horizon radius tall) ----
-        val skin = Color.parseColor("#F6CDA6")
-        val shirt = Color.parseColor("#8CBDFF")
-        val shirtDark = Color.parseColor("#5B8FE0")
-        val pants = Color.parseColor("#33477E")
-        val hair = Color.parseColor("#1F2744")
-
-        val yTorsoTop = by - Rh * 0.030f
-        val yTorsoBottom = by + Rh * 0.060f
-        val yLegBottom = by + Rh * 0.135f
-        val legW = Rh * 0.046f
-        val legGap = Rh * 0.012f
-        val shoulderW = Rh * 0.068f
-
-        // legs
-        fillPaint.color = pants
-        canvas.drawRoundRect(RectF(bx - legGap - legW, yTorsoBottom - dp(2f), bx - legGap, yLegBottom), legW * 0.42f, legW * 0.42f, fillPaint)
-        canvas.drawRoundRect(RectF(bx + legGap, yTorsoBottom - dp(2f), bx + legGap + legW, yLegBottom), legW * 0.42f, legW * 0.42f, fillPaint)
-        // shoes
-        fillPaint.color = Color.parseColor("#18213D")
-        canvas.drawRoundRect(RectF(bx - legGap - legW - dp(2.5f), yLegBottom - dp(3f), bx - legGap + dp(2.5f), yLegBottom + dp(4f)), dp(4f), dp(4f), fillPaint)
-        canvas.drawRoundRect(RectF(bx + legGap - dp(2.5f), yLegBottom - dp(3f), bx + legGap + legW + dp(2.5f), yLegBottom + dp(4f)), dp(4f), dp(4f), fillPaint)
-
-        // arms, angled outward, with hands
-        val armW = Rh * 0.030f
-        val armTop = yTorsoTop + Rh * 0.004f
-        val armLen = Rh * 0.085f
-        for (side in intArrayOf(-1, 1)) {
-            canvas.save()
-            val ax = bx + side * (shoulderW + armW * 0.25f)
-            canvas.rotate(side * 20f, ax, armTop)
-            fillPaint.color = shirtDark
-            canvas.drawRoundRect(RectF(ax - armW / 2, armTop, ax + armW / 2, armTop + armLen), armW / 2, armW / 2, fillPaint)
-            fillPaint.color = skin
-            canvas.drawCircle(ax, armTop + armLen + armW * 0.18f, armW * 0.62f, fillPaint)
-            canvas.restore()
-        }
-
-        // torso
-        fillPaint.color = shirt
-        canvas.drawRoundRect(RectF(bx - shoulderW, yTorsoTop, bx + shoulderW, yTorsoBottom + Rh * 0.012f), Rh * 0.030f, Rh * 0.030f, fillPaint)
-        // collar
-        fillPaint.color = shirtDark
-        canvas.drawArc(RectF(bx - Rh * 0.022f, yTorsoTop - Rh * 0.010f, bx + Rh * 0.022f, yTorsoTop + Rh * 0.024f), 0f, 180f, true, fillPaint)
-
-        // neck
-        fillPaint.color = skin
-        canvas.drawRect(RectF(bx - Rh * 0.016f, yTorsoTop - Rh * 0.020f, bx + Rh * 0.016f, yTorsoTop + dp(1f)), fillPaint)
-
-        // head
-        val headR = Rh * 0.072f
-        val headCy = yTorsoTop - Rh * 0.020f - headR * 0.86f
-        fillPaint.color = skin
-        canvas.drawCircle(bx, headCy, headR, fillPaint)
-        // ears
-        canvas.drawCircle(bx - headR * 0.98f, headCy + headR * 0.10f, headR * 0.17f, fillPaint)
-        canvas.drawCircle(bx + headR * 0.98f, headCy + headR * 0.10f, headR * 0.17f, fillPaint)
-        // hair cap
-        fillPaint.color = hair
-        canvas.drawArc(RectF(bx - headR, headCy - headR, bx + headR, headCy + headR), 190f, 160f, true, fillPaint)
-
-        // face: eyes looking up towards where the arrow points, and a smile
-        val eyeY = headCy + headR * 0.04f
-        val eyeDx = headR * 0.36f
-        fillPaint.color = Color.parseColor("#1A2340")
-        canvas.drawCircle(bx - eyeDx, eyeY, headR * 0.115f, fillPaint)
-        canvas.drawCircle(bx + eyeDx, eyeY, headR * 0.115f, fillPaint)
-        fillPaint.color = Color.WHITE
-        canvas.drawCircle(bx - eyeDx + headR * 0.035f, eyeY - headR * 0.035f, headR * 0.042f, fillPaint)
-        canvas.drawCircle(bx + eyeDx + headR * 0.035f, eyeY - headR * 0.035f, headR * 0.042f, fillPaint)
-        strokePaint.color = Color.parseColor("#1A2340")
-        strokePaint.strokeWidth = dp(2.0f)
-        strokePaint.strokeCap = Paint.Cap.ROUND
-        canvas.drawArc(
-            RectF(bx - headR * 0.36f, eyeY + headR * 0.14f, bx + headR * 0.36f, eyeY + headR * 0.52f),
-            20f, 140f, false, strokePaint
-        )
-        strokePaint.strokeCap = Paint.Cap.BUTT
-
-        // Qibla label at the arrow tip; the Moon already has its own label out by the disc
-        if (showQibla && q != null) {
             val th = Math.toRadians(q.bearingDeg - headingDeg)
-            val tipX = bx + sin(th) * Rh * 0.44f
-            val tipY = by - cos(th) * Rh * 0.44f
-            val lx = tipX - sin(th) * dp(18f)
-            val ly = tipY + cos(th) * dp(18f)
+            val dx = sin(th).toFloat(); val dy = -cos(th).toFloat()
+            val px = -dy; val py = dx
+            val lbl = tr("QIBLA")
             textPaint.textSize = sp(9.5f)
+            val tw = textPaint.measureText(lbl)
+            val thg = textPaint.textSize
+            var bestX = 0f; var bestY = 0f; var found = false
+            val sideOrder = floatArrayOf(1f, -1f)
+            val fracOrder = floatArrayOf(0.40f, 0.30f, 0.22f, 0.50f)
+            outer@ for (side in sideOrder) {
+                for (fr in fracOrder) {
+                    val r = Rh * fr
+                    val cxT = bx + dx * r + px * side * dp(12f)
+                    val cyT = by + dy * r + py * side * dp(12f)
+                    val rect = RectF(
+                        (cxT - tw / 2f), (cyT - thg * 0.5f), (cxT + tw / 2f), (cyT + thg * 0.5f)
+                    )
+                    // keep inside the sky dome and away from the Moon label
+                    if (kotlin.math.hypot(cxT, cyT) > Rh * 0.86f) continue
+                    if (RectF.intersects(rect, moonLabelRect)) continue
+                    // also avoid sitting right on the arrow shaft itself being unreadable is fine; prefer clear
+                    bestX = cxT; bestY = cyT; found = true
+                    break@outer
+                }
+            }
+            if (!found) {
+                // last resort: beyond the arrow tip on the Moon-free side
+                val side = if (s == null) 1f else {
+                    val mxDir = sin(Math.toRadians(s.moonAz - headingDeg))
+                    val myDir = -cos(Math.toRadians(s.moonAz - headingDeg))
+                    if (px * mxDir + py * myDir > 0) -1f else 1f
+                }
+                bestX = bx + dx * Rh * 0.50f + px * side * dp(14f)
+                bestY = by + dy * Rh * 0.50f + py * side * dp(14f)
+            }
             textPaint.color = cQibla
             textPaint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            canvas.drawText("QIBLA", lx.toFloat(), (ly + textPaint.textSize * 0.36f).toFloat(), textPaint)
+            canvas.drawText(lbl, bestX, bestY + thg * 0.36f, textPaint)
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.color = cMoon
         }
+
+        // arrows on top: green Qibla, then cream Moon
+        if (showQibla && q != null) {
+            arrowTo(canvas, bx, by, Math.toRadians(q.bearingDeg - headingDeg), Rh * 0.44f, cQibla, dp(2.4f), dp(7f), false, Rh * 0.045f)
+        }
+        if (s != null) {
+            arrowTo(canvas, bx, by, Math.toRadians(s.moonAz - headingDeg), Rh * moonArrowFrac(s), cMoon, dp(2.0f), dp(6.5f), s.moonAlt < 0, Rh * 0.045f)
+        }
+    }
+
+    /** Where the Moon disc sits (fraction of horizon radius): above the horizon it is at its real
+     *  altitude, below the horizon it is clamped just outside the ring. */
+    private fun moonArrowFrac(s: SkySnapshot): Float {
+        val alt = s.moonAlt
+        return if (alt >= 0) 1f - (alt / 90.0).toFloat() else 1.04f
     }
 
     /** A slim arrow from the observer's feet in the given screen angle (0 = up, clockwise). */

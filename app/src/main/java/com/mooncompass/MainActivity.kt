@@ -45,6 +45,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     private lateinit var compass: CompassView
     private lateinit var timeLabel: TextView
+    private lateinit var creditLine: TextView
+    private lateinit var langBtn: TextView
     private lateinit var placeLabel: TextView
     private lateinit var weatherLine: TextView
     private lateinit var moonLine: TextView
@@ -241,7 +243,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val title = TextView(this).apply {
-            text = "MOON COMPASS"
+            text = L.t(this@MainActivity, "MOON COMPASS")
             setTextColor(Color.parseColor("#EEF2FF"))
             textSize = 19f
             letterSpacing = 0.22f
@@ -254,7 +256,25 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             setPadding(0, dp(1), 0, 0)
         }
         header.addView(timeLabel)
+        creditLine = TextView(this).apply {
+            text = L.t(this@MainActivity, "Developed by Khokon")
+            setTextColor(Color.parseColor("#9AA8C8"))
+            textSize = 10.5f
+            setPadding(0, dp(1), 0, 0)
+        }
+        header.addView(creditLine)
         headerRow.addView(header, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        langBtn = TextView(this).apply {
+            text = if (L.lang(this@MainActivity) == L.EN) "বাংলা" else "English"
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#7FB2FF"))
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setPadding(dp(8), dp(4), 0, dp(4))
+            isClickable = true
+            setOnClickListener { toggleLanguage() }
+        }
+        headerRow.addView(langBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         placeLabel = TextView(this).apply {
             setTextColor(Color.parseColor("#EEF2FF"))
@@ -269,6 +289,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         // ---------- compass ----------
         compass = CompassView(this)
+        compass.tr = { s -> L.t(this, s) }
         root.addView(compass, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         // ---------- readout ----------
@@ -332,23 +353,23 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             r.addView(c.first, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         val row1 = row()
-        val cRise = cell("RISE"); riseLine = cRise.second
-        val cTransit = cell("TRANSIT"); transitLine = cTransit.second
-        val cSet = cell("SET"); setLine = cSet.second
+        val cRise = cell(L.t(this, "RISE")); riseLine = cRise.second
+        val cTransit = cell(L.t(this, "TRANSIT")); transitLine = cTransit.second
+        val cSet = cell(L.t(this, "SET")); setLine = cSet.second
         add3(row1, cRise, cTransit, cSet)
         card.addView(row1)
 
         val row2 = row().apply { setPadding(0, dp(5), 0, 0) }
-        val cNew = cell("NEXT NEW MOON"); phaseLine = cNew.second
-        val cFull = cell("NEXT FULL MOON"); fullMoonLine = cFull.second
-        val cSign = cell("MOON IN"); signLine = cSign.second
+        val cNew = cell(L.t(this, "NEXT NEW MOON")); phaseLine = cNew.second
+        val cFull = cell(L.t(this, "NEXT FULL MOON")); fullMoonLine = cFull.second
+        val cSign = cell(L.t(this, "MOON IN")); signLine = cSign.second
         add3(row2, cNew, cFull, cSign)
         card.addView(row2)
 
         val row3 = row().apply { setPadding(0, dp(5), 0, 0) }
-        val cQibla = cell("QIBLA · KAABA"); qiblaLine = cQibla.second
-        val cHijri = cell("HIJRI · UMM AL-QURA"); hijriLine = cHijri.second
-        val cAcc = cell("COMPASS ACCURACY"); accLine = cAcc.second
+        val cQibla = cell(L.t(this, "QIBLA · KAABA")); qiblaLine = cQibla.second
+        val cHijri = cell(L.t(this, "HIJRI · UMM AL-QURA")); hijriLine = cHijri.second
+        val cAcc = cell(L.t(this, "COMPASS ACCURACY")); accLine = cAcc.second
         add3(row3, cQibla, cHijri, cAcc)
         card.addView(row3)
         root.addView(card)
@@ -393,9 +414,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             isFocusable = true
         }
         nowBtn = button("LIVE", true)
-        dateBtn = button("DATE")
-        locBtn = button("PLACE")
-        gpsBtn = button("GPS")
+        dateBtn = button(L.t(this, "DATE"))
+        locBtn = button(L.t(this, "PLACE"))
+        gpsBtn = button(L.t(this, "GPS"))
         val lp = { left: Int, right: Int -> LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(left, 0, right, 0) } }
         bar.addView(nowBtn, lp(0, dp(4)))
         bar.addView(dateBtn, lp(dp(4), dp(4)))
@@ -426,8 +447,17 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private fun updateNowButton() {
         nowBtn.setTextColor(Color.parseColor(if (liveTime) "#070B18" else "#EEF2FF"))
         (nowBtn.background as GradientDrawable).setColor(Color.parseColor(if (liveTime) "#7FB2FF" else "#16224A"))
-        nowBtn.text = if (liveTime) "LIVE" else "GO LIVE"
+        nowBtn.text = L.t(this, if (liveTime) "LIVE" else "GO LIVE")
     }
+
+    /** Switches between English and বাংলা; rebuilding the screen applies it everywhere. */
+    private fun toggleLanguage() {
+        val next = if (L.lang(this) == L.EN) L.BN else L.EN
+        L.setLang(this, next)
+        recreate()
+    }
+
+
 
     private fun updateTimeLabel() {
         val cal = Calendar.getInstance(tz).apply { timeInMillis = simMillis }
@@ -671,12 +701,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun renderPlace() {
-        placeLabel.text = if (placeName.isNotEmpty()) placeName else "Locating…"
+        placeLabel.text = if (placeName.isNotEmpty()) placeName else L.t(this, "Locating…")
     }
 
     private fun renderWeather() {
         val w = weather ?: run {
-            weatherLine.text = "Weather: tap GPS or check connection"
+            weatherLine.text = L.t(this, "Weather: tap GPS or check connection")
             weatherLine.setTextColor(Color.parseColor("#8A97B8"))
             return
         }
@@ -692,7 +722,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             else -> "🌙"
         }
         val temp = if (w.tempC.isNaN()) "--" else String.format(Locale.US, "%.0f°C", w.tempC)
-        weatherLine.text = "$icon $temp · ${w.description} · clouds ${w.cloudPct}%${if (w.hazy) " · hazy" else ""}\n${w.viewingNote()}"
+        val desc = L.t(this, w.description)
+        val clouds = L.t(this, "clouds")
+        val hazy = if (w.hazy) " · " + L.t(this, "hazy") else ""
+        weatherLine.text = "$icon $temp · $desc · $clouds ${w.cloudPct}%$hazy\n${L.t(this, w.viewingNote())}"
         weatherLine.setTextColor(
             when {
                 w.moonBlocked -> Color.parseColor("#FF9C7A")
@@ -877,7 +910,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     private fun renderAccuracy() {
         if (!::accLine.isInitialized) return
-        accLine.text = accuracyLabel() + " ›"
+        accLine.text = L.t(this, accuracyLabel()) + " ›"
         accLine.setTextColor(
             when (magAccuracy) {
                 SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> Color.parseColor("#4CE08C")
@@ -913,14 +946,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         renderPlace()
         val azStr = String.format(Locale.US, "%.0f°", s.moonAz)
         val altStr = when {
-            s.moonAlt >= 0 -> String.format(Locale.US, "%.0f° up", s.moonAlt)
-            else -> String.format(Locale.US, "%.0f° below horizon", -s.moonAlt)
+            s.moonAlt >= 0 -> String.format(Locale.US, "%.0f° ", s.moonAlt) + L.t(this, "up")
+            else -> String.format(Locale.US, "%.0f° ", -s.moonAlt) + L.t(this, "below horizon")
         }
         val dir = SkyMath.compassPoint(s.moonAz)
-        azLine.text = "Moon: $azStr $dir  ·  $altStr"
+        azLine.text = L.t(this, "Moon:") + " $azStr $dir  ·  $altStr"
         moonLine.text = String.format(
-            Locale.US, "%s · %.0f%% lit · %s km away",
-            s.phaseName, s.illumFraction * 100.0, String.format(Locale.US, "%,d", s.moonDistanceKm.roundToInt())
+            Locale.US, "%s · %.0f%% %s · %s km",
+            L.t(this, s.phaseName), s.illumFraction * 100.0, L.t(this, "lit"), String.format(Locale.US, "%,d", s.moonDistanceKm.roundToInt())
         )
 
         fun evt(ut: Double?): String {
@@ -949,50 +982,67 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         hijriLine.text = SkyMath.hijri(ms, tz).ifEmpty { "—" }
 
         val mag = String.format(Locale.US, "%+.1f°", declinationDeg)
+        val declWord = if (L.lang(this) == L.BN) "চৌম্বক বিচ্যুতি" else "magnetic declination"
         locLine.text = String.format(
-            Locale.US, "%.4f°, %.4f°  ·  %s  ·  magnetic declination %s", lat, lon, locSource, mag
+            Locale.US, "%.4f°, %.4f°  ·  %s  ·  %s %s", lat, lon, locSource, declWord, mag
         )
         factLine.text = fact(s, factIndex)
     }
 
-    /** Rotating "did you know" facts drawn from the live numbers. */
+    /** Rotating "did you know" facts drawn from the live numbers; follows the app language. */
     private fun fact(s: SkySnapshot, idx: Int): String {
+        val bn = L.lang(this) == L.BN
+        fun tpl(key: String, vararg args: String): String {
+            val f = L.t(this, key)
+            var out = f
+            // L.t returns the KEY itself unchanged in English, so use English templates here
+            if (out == key) out = englishFactTpl(key)
+            return try { String.format(Locale.US, out, *args) } catch (_: Throwable) { out }
+        }
         val facts = mutableListOf<String>()
-        // 1. distance & light travel time
         val lightSec = s.moonDistanceKm / 299792.458
-        facts.add(String.format(Locale.US, "Moonlight takes %.2f s to reach you (%s km)", lightSec, String.format(Locale.US, "%,d", s.moonDistanceKm.roundToInt())))
-        // 2. perigee / apogee
+        facts.add(tpl("FACT_LIGHT", String.format(Locale.US, "%.2f", lightSec), String.format(Locale.US, "%,d", s.moonDistanceKm.roundToInt())))
         s.nextPerigeeUt?.let { u ->
             val t = Astro.millisFromUt(u)
             val days = ((t - simMillis) / 86400000.0).coerceAtLeast(0.0)
-            facts.add(String.format(Locale.US, "Perigee %s (%s km) · in %.1f days", SkyMath.dateFmt(t, tz), String.format(Locale.US, "%,d", s.nextPerigeeKm.roundToInt()), days))
+            facts.add(tpl("FACT_PERIGEE", SkyMath.dateFmt(t, tz), String.format(Locale.US, "%,d", s.nextPerigeeKm.roundToInt()), String.format(Locale.US, "%.1f", days)))
         }
         s.nextApogeeUt?.let { u ->
             val t = Astro.millisFromUt(u)
-            facts.add(String.format(Locale.US, "Apogee %s · %s km", SkyMath.dateFmt(t, tz), String.format(Locale.US, "%,d", s.nextApogeeKm.roundToInt())))
+            facts.add(tpl("FACT_APOGEE", SkyMath.dateFmt(t, tz), String.format(Locale.US, "%,d", s.nextApogeeKm.roundToInt())))
         }
-        // 3. highest point today
         if (s.maxAltToday > -90.0) {
-            facts.add(String.format(Locale.US, "Today it climbs to %.0f° — highest at %s", s.maxAltToday, s.maxAltTodayUt?.let { SkyMath.timeFmt(Astro.millisFromUt(it), tz) } ?: "—"))
+            facts.add(tpl("FACT_HIGH", String.format(Locale.US, "%.0f", s.maxAltToday), s.maxAltTodayUt?.let { SkyMath.timeFmt(Astro.millisFromUt(it), tz) } ?: "—"))
         }
-        // 4. apparent size
         val arcmin = s.moonAngularDiameterDeg * 60.0
-        facts.add(String.format(Locale.US, "Looks %.1f′ across (average 31.1′) — %s", arcmin, if (arcmin > 32.2) "big & bright" else if (arcmin < 29.6) "small & distant" else "average"))
-        // 5. age & terminator
-        facts.add(String.format(Locale.US, "Moon age %.1f days · %.0f%% lit · phase angle %.0f°", s.ageDays, s.illumFraction * 100.0, s.phaseAngleDeg))
-        // 6. sun
-        s.sunRiseUt?.let { u -> facts.add("Sunrise at " + SkyMath.timeFmt(Astro.millisFromUt(u), tz) + (s.sunSetUt?.let { " · sunset at " + SkyMath.timeFmt(Astro.millisFromUt(it), tz) } ?: "")) }
-        // 7. trivia
+        val sizeWord = L.t(this, if (arcmin > 32.2) "big & bright" else if (arcmin < 29.6) "small & distant" else "average")
+        facts.add(tpl("FACT_SIZE", String.format(Locale.US, "%.1f", arcmin), sizeWord))
+        facts.add(tpl("FACT_AGE", String.format(Locale.US, "%.1f", s.ageDays), String.format(Locale.US, "%.0f", s.illumFraction * 100.0), String.format(Locale.US, "%.0f", s.phaseAngleDeg)))
+        s.sunRiseUt?.let { u ->
+            val sr = SkyMath.timeFmt(Astro.millisFromUt(u), tz)
+            val ss = s.sunSetUt?.let { SkyMath.timeFmt(Astro.millisFromUt(it), tz) } ?: "—"
+            facts.add(tpl("FACT_SUN", sr, ss))
+        }
         val trivia = arrayOf(
             "The Moon drifts 3.8 cm farther from Earth every year",
             "The same side always faces us — we never see the far side from here",
             "A day on the Moon lasts 29.5 Earth days",
             "Moonlight is just reflected sunlight, 1.3 seconds old"
         )
-        facts.add(trivia[(idx / facts.size.coerceAtLeast(1)) % trivia.size])
+        facts.add(L.t(this, trivia[(idx / facts.size.coerceAtLeast(1)) % trivia.size]))
         if (facts.isEmpty()) return ""
-        val i = idx % facts.size
-        return facts[i]
+        return facts[idx % facts.size]
+    }
+
+    private fun englishFactTpl(key: String): String = when (key) {
+        "FACT_LIGHT" -> "Moonlight takes %s s to reach you (%s km)"
+        "FACT_PERIGEE" -> "Perigee %s (%s km) · in %s days"
+        "FACT_APOGEE" -> "Apogee %s · %s km"
+        "FACT_HIGH" -> "Today it climbs to %s° — highest at %s"
+        "FACT_SIZE" -> "Looks %s′ across (average 31.1′) — %s"
+        "FACT_AGE" -> "Moon age %s days · %s%% lit · phase angle %s°"
+        "FACT_SUN" -> "Sunrise at %s · sunset at %s"
+        else -> key
     }
 
     companion object {

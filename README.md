@@ -52,6 +52,11 @@ On the screen:
     rotated N/E/S/W).
   - *Clear manual offset* — removes a stored alignment offset.
 - No compass sensor? Drag left or right on the dial to turn the sky by hand.
+- **বাংলা / English** chip in the header switches the whole interface between English and
+  Bengali (the choice is remembered).
+- The centre of the dial is a "you are here" dot with a small compass cross; the cream arrow
+  points to the Moon and the green arrow to the Qibla.
+- Credit line in the header: *Developed by Khokon*.
 
 ## If east/west looks tilted
 
