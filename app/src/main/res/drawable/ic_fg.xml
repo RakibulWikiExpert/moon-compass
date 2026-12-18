@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- compass ring -->
+    <path android:strokeColor="#7FB2FF" android:strokeWidth="2.4"
+        android:fillColor="#00000000"
+        android:pathData="M54,22 a32,32 0 1 0,0.1 0 z" />
+    <!-- cross ticks -->
+    <path android:fillColor="#7FB2FF"
+        android:pathData="M53,16 L55,16 L55,24 L53,24 Z M53,84 L55,84 L55,92 L53,92 Z M16,53 L24,53 L24,55 L16,55 Z M84,53 L92,53 L92,55 L84,55 Z" />
+    <!-- crescent moon: bright disc minus offset dark disc -->
+    <path android:fillColor="#FFF4D6"
+        android:pathData="M54,35 a19,19 0 1 0,0.1 0 z" />
+    <path android:fillColor="#070B18"
+        android:pathData="M61,33 a17,17 0 1 0,0.1 0 z" />
+    <!-- little stars -->
+    <path android:fillColor="#FFF4D6"
+        android:pathData="M70,38 a2,2 0 1 0,0.1 0 z M74,68 a1.6,1.6 0 1 0,0.1 0 z M36,72 a1.4,1.4 0 1 0,0.1 0 z" />
+</vector>
